@@ -540,13 +540,22 @@ def build_search_pipeline(tenant_id: str, mcp_toolsets: list) -> SequentialAgent
 
 
 def build_root_orchestrator(tenant_id: str, mcp_toolsets: list) -> LlmAgent:
+    from skills.loader import analyze_markdown_table, format_skill_catalog, load_skill
+
     search_pipeline = build_search_pipeline(tenant_id, mcp_toolsets)
+    kwargs = _agent_kwargs("platform_orchestrator")
+    skill_catalog = format_skill_catalog()
+    if skill_catalog:
+        kwargs["instruction"] = f"{kwargs['instruction']}{skill_catalog}"
+
     return LlmAgent(
         name="platform_orchestrator",
         tools=[
             load_memory,
+            load_skill,
+            analyze_markdown_table,
             AgentTool(agent=search_pipeline),
             AgentTool(agent=content_summarizer_agent),
         ],
-        **_agent_kwargs("platform_orchestrator"),
+        **kwargs,
     )
